@@ -79,4 +79,6 @@ HKEY_CURRENT_USER\Software\Python\<Company>\<Tag>
 HKEY_LOCAL_MACHINE\Software\Python\<Company>\<Tag>
 ```
 
-As noted in PEP-0514, `<Company>` is `PythonCore` for an official release.  Today we can see that `ContinuumAnalytics` is the name for our Anaconda installation, but instead of coding to that we will enumerate the non-`PythonCore` company names to see if any underlying `<Tag>` entries have `Anaconda` as part of the tag name.  If so, we are assuming that an Anaconda installation is present.
+As noted in [PEP-0514](https://www.python.org/dev/peps/pep-0514/), `<Company>` is `PythonCore` for an official release.  Today we can see that `ContinuumAnalytics` is the name for our Anaconda installation, but instead of coding to that we will enumerate the non-`PythonCore` company names to see if any underlying `<Tag>` entries have `Anaconda` as part of the tag name.  If so, we are assuming that an Anaconda installation is present.
+
+One consideration - it's possible for Anaconda to be installed and for Python and Jupyter kernels to be working correctly on the user's system without any changes.  We need to figure out how to identify that it's "not working", and then employ this check after the fact.  The other option is to have the user explicitly denote that they are in an Anaconda-only environment via settings.
