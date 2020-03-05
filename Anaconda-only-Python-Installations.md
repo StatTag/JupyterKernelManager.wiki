@@ -1,5 +1,6 @@
 # Handling Python installed by Anaconda
 
+## The Problem
 Specifically for Jupyter kernels that are loaded via Python - like the [IPython kernel](https://ipython.readthedocs.io/en/stable/install/kernel_install.html) - it is launched via the Python executable.  What we have found is that if you do an installation of Anaconda that doesn't add entries to your `PATH` environment variable (which is the recommended setup), StatTag can launch the IPython kernel but it will not fully load.
 
 Remember that a Jupyter kernel is launched as an executable, using the `argv` values in the kernel's `kernel.json` file.  This can work on an Anaconda-only install because the `kernel.json` may contain the fully qualified path to Python to be able to invoke it.  For example:
@@ -7,7 +8,7 @@ Remember that a Jupyter kernel is launched as an executable, using the `argv` va
 ```
 {
  "argv": [
-  "C:\\ProgramData\\Anaconda3\\python.exe",
+  "C:\\Users\\Win7\\Anaconda3\\python.exe",
   "-m",
   "ipykernel_launcher",
   "-f",
@@ -18,4 +19,50 @@ Remember that a Jupyter kernel is launched as an executable, using the `argv` va
 }
 ```
 
-So even though `python.exe` isn't in our `PATH`, we can run it because the full path is specified.  However, there are other dependencies that a Jupyter kernel has, which in turn requires other Anaconda paths.  Specifically, we can see this with the ZeroMQ library.
+So even though `python.exe` isn't in our `PATH`, we can run it because the full path is specified.  However, there are other dependencies that a Jupyter kernel has, which in turn requires other Anaconda paths.  Specifically, we can see this with the ZeroMQ library.  If we run Python using the full path, then try to import the ZMQ library, we can get an error:
+
+```
+Python 3.7.4 (default, Aug  9 2019, 18:34:13) [MSC v.1915 64 bit (AMD64)] :: Ana
+conda, Inc. on win32
+
+Warning:
+This Python interpreter is in a conda environment, but the environment has
+not been activated.  Libraries may fail to load.  To activate this environment
+please see https://conda.io/activation
+
+Type "help", "copyright", "credits" or "license" for more information.
+>>> import zmq;
+Traceback (most recent call last):
+  File "<stdin>", line 1, in <module>
+  File "C:\Users\Win7\Anaconda3\lib\site-packages\zmq\__init__.py", line 47, in
+<module>
+    from zmq import backend
+  File "C:\Users\Win7\Anaconda3\lib\site-packages\zmq\backend\__init__.py", line
+ 40, in <module>
+    reraise(*exc_info)
+  File "C:\Users\Win7\Anaconda3\lib\site-packages\zmq\utils\sixcerpt.py", line 3
+4, in reraise
+    raise value
+  File "C:\Users\Win7\Anaconda3\lib\site-packages\zmq\backend\__init__.py", line
+ 27, in <module>
+    _ns = select_backend(first)
+  File "C:\Users\Win7\Anaconda3\lib\site-packages\zmq\backend\select.py", line 2
+8, in select_backend
+    mod = __import__(name, fromlist=public_api)
+  File "C:\Users\Win7\Anaconda3\lib\site-packages\zmq\backend\cython\__init__.py
+", line 6, in <module>
+    from . import (constants, error, message, context,
+ImportError: DLL load failed: The specified module could not be found.
+>>>
+```
+
+Pieces of what it needs can't be found because they aren't in the path.  The Python interpreter gives us a nice warning about this at least, telling us that the environment wasn't loaded.
+
+## What are our options?
+There are a few different ways that we could handle this, depending on what we want to take on, and what we want to impose on the user.
+
+1. Look at the python path.  If it includes “Anaconda”, we can infer it’s an Anaconda installation and format the commands we need.  This assumes Anaconda is set up in some specific ways, which may not be the case on everyone’s machine.  It basically means the user doesn’t have to do anything though.
+2. Ask the user to tell us that they are using an Anaconda-only Python setup (like through the User Settings dialog).  This explicitly tells us that the user is in this situation, and they can tell us the base Anaconda path.  It’s more explicit for StatTag, but requires extra work for the user.
+3. Provide instruction to the user that they need to modify their system variables so that the Python path and everything else is in the PATH.  This will be more cumbersome to the user, but means no changes would be needed to StatTag.
+4. Let users know that they have to install Python separately so that we can access it.  Similarly, this requires not changes to StatTag, but gives the user more work and may mess up their Anaconda environment.
+5. Defer support for Anaconda-only environments.  We’re not sure how many potential users would be in this situation, so we may end up isolating all potential users.
