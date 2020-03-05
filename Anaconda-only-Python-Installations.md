@@ -66,3 +66,17 @@ There are a few different ways that we could handle this, depending on what we w
 3. Provide instruction to the user that they need to modify their system variables so that the Python path and everything else is in the PATH.  This will be more cumbersome to the user, but means no changes would be needed to StatTag.
 4. Let users know that they have to install Python separately so that we can access it.  Similarly, this requires not changes to StatTag, but gives the user more work and may mess up their Anaconda environment.
 5. Defer support for Anaconda-only environments.  We’re not sure how many potential users would be in this situation, so we may end up isolating all potential users.
+
+There are pros and cons to the different options we've outlined.  We will revisit our final approach if we identify problems (and document it here so we know why it didn't work).
+
+## So what are we going to do?
+We want to try and minimize burden to our users, so our approach is to identify if the user is in an Anaconda setup.  Although we can't rely on this information being in the `PATH` variable, we can [turn to the Windows registry](https://www.python.org/dev/peps/pep-0514/).
+
+First, we will look to see if there is are entries under (in the order we will check)
+
+```
+HKEY_CURRENT_USER\Software\Python\<Company>\<Tag>
+HKEY_LOCAL_MACHINE\Software\Python\<Company>\<Tag>
+```
+
+As noted in PEP-0514, `<Company>` is `PythonCore` for an official release.  Today we can see that `ContinuumAnalytics` is the name for our Anaconda installation, but instead of coding to that we will enumerate the non-`PythonCore` company names to see if any underlying `<Tag>` entries have `Anaconda` as part of the tag name.  If so, we are assuming that an Anaconda installation is present.
