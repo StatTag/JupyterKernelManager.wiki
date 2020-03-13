@@ -101,3 +101,7 @@ We run a chained set of commands to enable the Anaconda environment and then lau
 cmd.exe /C C:\Anaconda\Path\condabin\activate.bat C:\Anaconda\Path\ & C:\Anaconda\Path\python.exe <arguments>
 ```
 
+From here, we just hope things work.  This was tested on a few different environments - some with Python only (no Anaconda), some with Anaconda only for the user, some with Anaconda installed for the system.
+
+**NOTE** This approach uses a lot of conventions and assumptions.  It seemed like a reasonable place to start, but we may find this needs to adjust over time.
+
