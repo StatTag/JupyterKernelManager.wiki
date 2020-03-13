@@ -82,3 +82,22 @@ HKEY_LOCAL_MACHINE\Software\Python\<Company>\<Tag>
 As noted in [PEP-0514](https://www.python.org/dev/peps/pep-0514/), `<Company>` is `PythonCore` for an official release.  Today we can see that `ContinuumAnalytics` is the name for our Anaconda installation, but instead of coding to that we will enumerate the non-`PythonCore` company names to see if any underlying `<Tag>` entries have `Anaconda` as part of the tag name.  If so, we are assuming that an Anaconda installation is present.
 
 One consideration - it's possible for Anaconda to be installed and for Python and Jupyter kernels to be working correctly on the user's system without any changes.  We need to figure out how to identify that it's "not working", and then employ this check after the fact.  The other option is to have the user explicitly denote that they are in an Anaconda-only environment via settings.
+
+Within the project, we have a new [`RegistryService`](https://github.com/StatTag/JupyterKernelManager/blob/master/JupyterKernelManager/RegistryService.cs) class that helps discover if we have Anaconda installed.  The `RegistryService` class is used by [`KernelManager`](https://github.com/StatTag/JupyterKernelManager/blob/master/JupyterKernelManager/KernelManager.cs). It starts by taking whatever the executable is from the `kernel.json` file.  If that path ends with `python.exe`, we assume we need to check if running Python requires any special setup.
+
+This is where `RegistryService` comes in to play.  It will look first under `HKEY_LOCAL_MACHINE`, and then `HKEY_CURRENT_USER` at the `SOFTWARE\Python` registry key path.  It will descend into all of the sub-keys under that path until it finds one that contains 'Anaconda' anywhere in the name.
+
+`KernelManager` gets back this key.  If we find a key that has 'Anaconda' in the name, we then get the default value of the `InstallPath` sub-key.  This gives us the directory where Anaconda executables can be found.  Just to make sure, we check that the directory exists.  If it does, we move ahead assuming we have an Anaconda environment present.
+
+We don't want to do work if we don't have to, so we do a quick test launching `python.exe -h` from the command line.  If this fails to run, we can assume Python doesn't run from the default shell, and it requires the special Anaconda shell setup.  Using the base Anaconda directory, we craft a new command and set of arguments for launching the kernel.  Instead of running Python directly like this:
+
+```
+C:\Anaconda\Path\python.exe <arguments>
+```
+
+We run a chained set of commands to enable the Anaconda environment and then launch Python.  Note that this means sending `cmd.exe` as the actual process command instead of Python:
+
+```
+cmd.exe /C C:\Anaconda\Path\condabin\activate.bat C:\Anaconda\Path\ & C:\Anaconda\Path\python.exe <arguments>
+```
+
